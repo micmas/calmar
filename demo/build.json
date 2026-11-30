@@ -1,9 +1,9 @@
 {
   "notebook": "demo/lesion-interpretation-demo.ipynb",
   "notebook_commit": "",
-  "built": "2026-11-27T01:41:23.499943+00:00",
+  "built": "2026-11-30T05:52:55.405860+00:00",
   "cells": 110,
-  "outputs": 199,
+  "outputs": 201,
   "widgets": 29,
   "panels_without_state": 0,
   "figures": 42,
@@ -14,6 +14,12 @@
   "architecture": "notebook-first",
   "inline_viewers": 21,
   "figure_count_basis": "Inline image occurrences, including embedded HTML and saved report figures",
-  "controller_job": "36",
-  "human_qc": "skipped"
+  "controller_job": "64",
+  "human_qc": "skipped",
+  "knowledge_base": {
+    "revision": "3de528cf647b86812da702dd73b213c0bebfc4cc",
+    "export_digest": "8f31b590da5e004e",
+    "evidence": "all",
+    "findings": 605
+  }
 }
