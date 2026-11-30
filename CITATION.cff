@@ -2,24 +2,20 @@ cff-version: 1.2.0
 message: "If you use CALMaR in your research, please cite it as below."
 type: software
 title: "CALMaR: Co-designed, Automated Lesion Mapping and Reporting"
-version: 1.0.0
-date-released: "2025-06-06"
-license: MIT
+license-url: "https://github.com/micmas/calmar/blob/main/LICENSE"
+url: "https://calmar.aphasia-kb.app/"
 repository-code: "https://github.com/micmas/calmar"
 abstract: >
-  CALMaR is an open-source Jupyter notebook pipeline for automated lesion
-  segmentation, quality control, and clinician-facing interpretation of
-  stroke lesion MRI data. It combines HD-BET skull stripping, LINDA and
-  SynthStroke T1 lesion segmentation, OpenADS DWI lesion segmentation, and
-  BCBToolkit disconnectome analysis with an aphasia knowledge base to generate
-  per-patient clinical reports including
-  predicted impairments, atlas-based regional overlap, Neurosynth decoding,
-  and evidence-based therapy recommendations.
+  CALMaR is a source-available Neurodesktop workflow for mapping stroke lesions,
+  reviewing image quality, and generating participant reports linked to cited
+  aphasia research. It supports lesion segmentation on T1 MRI or DWI with ADC,
+  atlas overlap, atlas-based disconnectomes, and optional participant diffusion
+  tractometry and background imaging measurements.
 authors:
   - family-names: "Masson-Trottier"
-    given-names: "Michele"
+    given-names: "Michèle"
     email: "m.massontrottier@uq.edu.au"
-    orcid: "0000-0002-0642-5662"
+    orcid: "https://orcid.org/0000-0002-0642-5662"
 keywords:
   - stroke
   - aphasia
@@ -30,5 +26,5 @@ keywords:
   - HD-BET
   - MRI
   - diffusion MRI
-  - clinical decision support
+  - image quality control
   - BIDS

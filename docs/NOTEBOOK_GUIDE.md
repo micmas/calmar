@@ -33,7 +33,25 @@ folder (this table stays in the saved notebook), then an interactive
 NiiVue viewer of the step's images (`calmar/step_viewer.py`:
 participant menu, overlay checkboxes, plane, centre on lesion). Each job
 also writes a static QC figure to `reports/qc/steps/<step>/`;
-`show_step(..., images=True)` embeds it.
+`show_step(..., images=True)` embeds it. The BCBToolkit and DeepDisco cells
+embed these figures alongside their interactive viewers.
+
+### Viewing a saved run
+
+For a talk or walkthrough, you can save outputs in the detailed notebook
+in your Neurodesktop checkout. The cell sources and their saved outputs
+are stored together in the same file. Saved figures and tables can be read
+after the kernel closes. Interactive notebook widgets are designed for a
+trusted JupyterLab session. If a saved widget stays at **Loading widget…**,
+reopen the locally generated notebook in JupyterLab and rerun that viewer
+cell in a live kernel after Setup and the relevant processing stage. Use the
+[browser demo](https://calmar.aphasia-kb.app/) to show the curated examples
+with interactive viewers outside JupyterLab.
+
+The public repository tracks notebook source. Before submitting edits,
+clear execution counts, outputs and saved widget state in the version
+being committed. A separate Git worktree lets you keep the executed file
+open in Neurodesktop while you edit the release source.
 
 Cell identity is stored in the notebook structure and retained in
 `# CALMAR_CELL_ID:` comments for clients that omit JupyterLab's

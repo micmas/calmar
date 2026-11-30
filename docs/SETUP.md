@@ -129,7 +129,9 @@ review.
 
 | Content | In Git? |
 |---|---|
-| Notebooks, `calmar/`, retained source scripts, tests, documentation | Yes, when committed |
+| Notebook sources, `calmar/`, retained source scripts, tests, documentation | Yes, when committed |
+| Saved cell outputs and widget state from your CALMaR run | Local working copy |
+| Curated public example outputs | Yes, under `demo/` |
 | KB code, curated entries and tracked review records | Yes, in the KB repository; CALMaR tracks only the submodule commit |
 | Datasets and derivatives under `data/` | No |
 | QC sidecars stored alongside those derivatives | No |

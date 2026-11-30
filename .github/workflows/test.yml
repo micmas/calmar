@@ -33,6 +33,26 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      - name: Check runnable notebooks for saved outputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          for name in ("calmar-guided.ipynb", "lesion-interpretation-pipeline.ipynb"):
+              notebook = json.loads(Path(name).read_text())
+              saved = [
+                  cell.get("id", str(index))
+                  for index, cell in enumerate(notebook["cells"], start=1)
+                  if cell["cell_type"] == "code"
+                  and (cell.get("outputs") or cell.get("execution_count") is not None)
+              ]
+              if saved or "widgets" in notebook.get("metadata", {}):
+                  raise SystemExit(
+                      f"{name} contains saved outputs or widget state. "
+                      f"Commit the runnable source and keep the executed copy in Neurodesktop. Cells: {saved}"
+                  )
+          PY
       - name: Install test dependencies
         id: dependencies
         run: python -m pip install -r requirements.txt
