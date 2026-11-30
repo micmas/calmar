@@ -50,8 +50,11 @@ with interactive viewers outside JupyterLab.
 
 The public repository tracks notebook source. Before submitting edits,
 clear execution counts, outputs and saved widget state in the version
-being committed. A separate Git worktree lets you keep the executed file
-open in Neurodesktop while you edit the release source.
+being committed. Keep the executed notebook in your regular Neurodesktop
+checkout and use a [source worktree](../CONTRIBUTING.md#submit-a-change)
+for Git updates and edits. Before pulling a change to the detailed notebook
+into the regular checkout, save a backup of the executed file under
+`reports/`. Git may pause the pull until you set the local run aside.
 
 Cell identity is stored in the notebook structure and retained in
 `# CALMAR_CELL_ID:` comments for clients that omit JupyterLab's

@@ -21,8 +21,9 @@ a selected participant and lesion mask.
 - **Lesion location and white matter.** Calculate overlap with six atlases.
   Compare BCBToolkit and DeepDisco estimates of atlas tract coverage. If
   directional diffusion MRI is available, optionally measure reconstructed
-  bundles from the participant's scan, including lesion overlap, voxel coverage
-  and FA/MD profiles for six language-related bundles.
+  bundles from the participant's scan. For available AutoTrack reconstructions,
+  CALMaR reports lesion overlap, usable voxel coverage and FA/MD profiles for
+  up to six bundles: bilateral arcuate, frontal aslant and inferior fronto-occipital.
 - **Background imaging measurements and evidence.** Optionally estimate brain
   and ventricle volumes on T1 and white-matter hyperintensity burden on suitable
   FLAIR. Reports link imaging results to group-level findings from the
