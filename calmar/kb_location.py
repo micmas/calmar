@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -11,6 +12,35 @@ import subprocess
 _REQUIRED = (Path("scripts/aphasia_kb.py"), Path("regions"))
 _SUBMODULE = "stroke-aphasia-kb"
 _KB_UPDATE_STATUS = {}
+DEMO_KB = {
+    "revision": "3de528cf647b86812da702dd73b213c0bebfc4cc",
+    "export_digest": "8f31b590da5e004e",
+    "evidence": "all",
+    "findings": 605,
+}
+
+
+def resolve_demo_kb(project, environ=None) -> Path:
+    """Use a dedicated, clean checkout of the KB snapshot selected for demos."""
+    environment = os.environ if environ is None else environ
+    override = environment.get("CALMAR_KB_ROOT")
+    root = (Path(override).expanduser() if override
+            else project / "data" / "kb-pins" / DEMO_KB["revision"]).resolve()
+    revision = DEMO_KB["revision"]
+    if not _is_kb_root(root) or not (root / ".git").exists():
+        raise FileNotFoundError(
+            f"Demo KB checkout missing at {root}. See docs/SETUP.md to check out {revision}.")
+    head = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    dirty = subprocess.check_output(
+        ["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all"], text=True)
+    if head != revision or dirty:
+        raise ValueError(f"Demo KB must be a clean checkout of {revision}: {root}\n"
+                         f"Actual revision: {head}\n{dirty}")
+    archive = root / "export" / "stroke-aphasia-kb-drafts.json"
+    version = json.loads(archive.read_text(encoding="utf-8"))["version"]
+    if (version["contentDigest"], version["findings"]) != (DEMO_KB["export_digest"], DEMO_KB["findings"]):
+        raise ValueError(f"Archived demo export does not match the configured snapshot: {archive}")
+    return root
 
 
 def _is_kb_root(path: Path) -> bool:

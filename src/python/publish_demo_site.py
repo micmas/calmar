@@ -14,6 +14,8 @@ import subprocess
 import tempfile
 import time
 
+from calmar.kb_location import DEMO_KB
+
 
 REPO = 'micmas/calmar'
 DOMAIN = 'calmar.aphasia-kb.app'
@@ -65,6 +67,8 @@ def publish(bundle, state_dir, run_job):
     record = json.loads((bundle / 'publication.json').read_text())
     if record.get('state') != 'ready' or str(record.get('controller_job')) != str(run_job):
         raise ValueError('Only the completed bundle from the requested controller may be published.')
+    if record.get('knowledge_base') != DEMO_KB:
+        raise ValueError('The publication bundle must use the configured demo KB snapshot.')
     if record['page']['unknown'] or record['page']['errors']:
         raise ValueError('Bundle has unknown datasets or failed cells.')
     if record.get('generator') != 'calmar-demo-publication-v1' or not record.get('files'):

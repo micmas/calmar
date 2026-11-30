@@ -103,3 +103,16 @@ def test_preview_is_rejected_before_network_access(tmp_path, monkeypatch):
     monkeypatch.setattr(publish, 'run', no_network)
     with pytest.raises(ValueError, match='completed bundle'):
         publish.publish(tmp_path, tmp_path / 'state', '34')
+
+
+def test_previous_kb_bundle_is_rejected_before_network_access(tmp_path, monkeypatch):
+    (tmp_path / "publication.json").write_text(json.dumps({
+        "state": "ready", "controller_job": "34",
+    }))
+
+    def no_network(*args, **kwargs):
+        pytest.fail("A bundle with the previous KB reached the network")
+
+    monkeypatch.setattr(publish, "run", no_network)
+    with pytest.raises(ValueError, match="configured demo KB snapshot"):
+        publish.publish(tmp_path, tmp_path / "state", "34")

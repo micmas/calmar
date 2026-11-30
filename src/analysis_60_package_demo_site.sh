@@ -9,5 +9,6 @@ set -euo pipefail
 source /opt/neurodesktop/agent_bash_env.sh
 PROJECT_DIR="${SLURM_SUBMIT_DIR:-$PWD}"
 cd "$PROJECT_DIR"
+export PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}"
 # Static export only; imaging has already completed in the prerequisite job.
 "${CALMAR_PYTHON:-python}" src/python/package_demo_site.py "$@"
