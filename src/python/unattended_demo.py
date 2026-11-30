@@ -28,6 +28,8 @@ import nbformat
 from nbclient import NotebookClient
 from nbconvert import HTMLExporter
 
+from calmar.kb_location import DEMO_KB, resolve_demo_kb
+
 
 SUBJECTS = ["sub-M2001", "sub-M2004", "sub-strokecase0001", "sub-strokecase0002"]
 
@@ -88,7 +90,10 @@ def build_notebook(source, optional, report_subdir):
         "**Human QC is skipped for this demonstration. No passing ratings are invented.** "
         "Static QC images, tables and four participant reports are saved. "
         "Repair/edit controls are displayed but no automatic edits are made. "
-        "The source notebook is unchanged. The runner autosaves throughout execution.",
+        f"Evidence comes from the [archived KB snapshot](https://github.com/micmas/"
+        f"stroke-aphasia-kb/tree/{DEMO_KB['revision']}) "
+        f"(export digest `{DEMO_KB['export_digest']}`). It contains {DEMO_KB['findings']} findings "
+        "across approved, in-review, and draft entries.",
         id="demo-notice"))
     nb.cells.insert(1, nbformat.v4.new_code_cell(
         "import os\nos.environ['CALMAR_KB_UPDATE'] = 'off'\n"
@@ -183,6 +188,11 @@ print('Optional analysis errors (must be resolved before declaring success):', _
 assert not _demo_errors, _demo_errors
 assert len(DEMO_REPORTS) == 4 and all(Path(p).is_file() for p in DEMO_REPORTS)
 assert len(set(DEMO_REPORTS)) == 4
+assert Path(APHASIA_KB_ROOT).resolve() == Path(os.environ['CALMAR_KB_ROOT']).resolve()
+from calmar.kb_location import DEMO_KB
+from calmar.participant_report import ReportSettings, load_kb
+assert INTERP_EVIDENCE == DEMO_KB['evidence']
+assert len(load_kb(APHASIA_KB_ROOT, ReportSettings(evidence=INTERP_EVIDENCE)).findings) == DEMO_KB['findings']
 _demo_proof = {'token': DEMO_COMPLETION_TOKEN, 'reports': DEMO_REPORTS,
                'atlas_pdfs': DEMO_ATLAS_PDFS, 'participants': [e['subject'] for e in SUBJECTS],
                'human_qc': 'skipped'}
@@ -196,7 +206,7 @@ print('Four reports and all selected processing cells completed. Human QC remain
     return nb
 
 
-async def execute(args, project, destination):
+async def execute(args, project, destination, kb_root=None):
     started_ns = time.time_ns()
     source = project / args.source
     nb = build_notebook(source, args.optional, args.reports)
@@ -266,6 +276,9 @@ async def execute(args, project, destination):
                       if not k.startswith(('SLURM_', 'SBATCH_', 'APPTAINERENV_', 'SINGULARITYENV_'))
                       and k not in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS',
                                     'ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS')}
+        if kb_root is not None:
+            kernel_env["CALMAR_KB_ROOT"] = str(kb_root)
+            status["knowledge_base"] = DEMO_KB
         async with client.async_setup_kernel(cwd=str(project), env=kernel_env):
             for index, cell in enumerate(nb.cells):
                 if cell.cell_type != "code":
@@ -284,6 +297,8 @@ async def execute(args, project, destination):
                 or not all(Path(p).is_file() and Path(p).stat().st_mtime_ns >= started_ns
                            for p in evidence['reports'] + evidence['atlas_pdfs'])):
             raise RuntimeError('Independent completion proof is missing or invalid.')
+        if kb_root is not None:
+            resolve_demo_kb(project, {"CALMAR_KB_ROOT": str(kb_root)})
         status['reports'] = evidence['reports']
         status['atlas_pdfs'] = evidence['atlas_pdfs']
         html, _ = HTMLExporter().from_notebook_node(nb)
@@ -332,7 +347,8 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     with (destination / ".runner.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        asyncio.run(execute(args, project, destination))
+        kb_root = None if args.build_only else resolve_demo_kb(project)
+        asyncio.run(execute(args, project, destination, kb_root))
 
 
 if __name__ == "__main__":

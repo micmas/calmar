@@ -129,7 +129,9 @@ review.
 
 | Content | In Git? |
 |---|---|
-| Notebooks, `calmar/`, retained source scripts, tests, documentation | Yes, when committed |
+| Notebook sources, `calmar/`, retained source scripts, tests, documentation | Yes, when committed |
+| Saved cell outputs and widget state from your CALMaR run | Local working copy |
+| Curated public example outputs | Yes, under `demo/` |
 | KB code, curated entries and tracked review records | Yes, in the KB repository; CALMaR tracks only the submodule commit |
 | Datasets and derivatives under `data/` | No |
 | QC sidecars stored alongside those derivatives | No |
@@ -155,3 +157,26 @@ python -m pytest -q tests
 No imaging jobs or downloads are run. Heavier validation (Slurm
 verification, browser suite, notebook smoke test) is described in
 [RUNNING_JOBS.md](RUNNING_JOBS.md).
+
+
+### Demo KB snapshot
+
+The four-case demo uses KB commit
+[`3de528c`](https://github.com/micmas/stroke-aphasia-kb/tree/3de528cf647b86812da702dd73b213c0bebfc4cc),
+the source of the November 5 export with digest `8f31b590da5e004e`.
+It contains 605 findings across approved, in-review, and draft entries.
+
+From the CALMaR repository root, set up the dedicated checkout once:
+
+```bash
+demo_kb_revision=3de528cf647b86812da702dd73b213c0bebfc4cc
+demo_kb_dir="data/kb-pins/$demo_kb_revision"
+git init "$demo_kb_dir"
+git -C "$demo_kb_dir" fetch --depth=1 https://github.com/micmas/stroke-aphasia-kb.git "$demo_kb_revision"
+git -C "$demo_kb_dir" checkout --detach FETCH_HEAD
+```
+
+Run the four-case demo with `sbatch src/analysis_58_unattended_demo.sh`.
+To use the same snapshot in the normal notebook, start its kernel with
+`CALMAR_KB_ROOT` set to the absolute path of that checkout and
+`CALMAR_KB_UPDATE=off`. In the report settings, select **All, including unreviewed drafts**.

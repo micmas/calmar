@@ -1,146 +1,81 @@
-# CALMaR — Co-designed, Automated Lesion Mapping and Reporting
+# CALMaR
 
-CALMaR is a source-available Jupyter notebook pipeline for stroke lesion
-segmentation, quality control and clinician-facing interpretation of
-structural brain MRI. It runs inside
-[Neurodesktop](https://www.neurodesk.org/), which provides every
-neuroimaging tool pre-installed.
+**Co-designed, Automated Lesion Mapping and Reporting**
 
-Given a BIDS dataset, it will:
+CALMaR is a source-available research workflow for mapping stroke lesions,
+reviewing image quality, and connecting lesion findings to cited aphasia research.
+It runs in [Neurodesktop](https://www.neurodesk.org/) and generates a report for
+a selected participant and lesion mask.
 
-1. **Segment lesions** with an HD-BET brain mask and LINDA and/or SynthStroke (`SEGMENTATION_METHODS`); or OpenADS on DWI + ADC for acute stroke.
-2. **QC every mask** in an interactive, stage-aware dashboard with an edit audit trail.
-3. **Analyse regional overlap** against five atlases (HarvardOxford, AAL, Destrieux, Schaefer400, JHU).
-4. **Compute disconnectomes** (BCBToolkit, DeepDisco) and optionally direct dMRI tractometry (QSIPrep / QSIRecon).
-5. **Optionally describe background brain health** with brain tissue and ventricle volumes from T1 MRI and white-matter hyperintensity estimates from same-session FLAIR.
-6. **Decode the lesion** against Neurosynth meta-analytic maps.
-7. **Interpret it clinically** with the aphasia knowledge base: predicted impairments, outcome predictions and stage-aware therapy evidence, every claim cited.
-
-All model steps run locally. The knowledge base's extraction and review
-use a local model through Ollama; paper text and patient-derived lesion
-data never leave the machine.
-
-## Quick start
-
-Start with the guided notebook and one participant, or browse the
-[saved notebook demo](https://calmar.aphasia-kb.app/) to see both imaging
-routes, brain-health measurements and example reports.
-
-```bash
-# In a Neurodesktop JupyterLab session, clone into storage that persists:
-git clone --recurse-submodules https://github.com/micmas/calmar.git ~/neurodesktop-storage/calmar
-cd ~/neurodesktop-storage/calmar
-# File → Open → calmar-guided.ipynb, run the first cell, fill in the form, click Start workflow
-```
-
-Requirements: Neurodesktop (Play or local), a BIDS dataset (the default
-fetches OpenNeuro `ds004884` through DataLad), the Python packages in
-`requirements.txt` (the Setup cell installs what is missing), and a
-FreeSurfer licence only for the optional QSIRecon route. Details and
-troubleshooting: [docs/SETUP.md](docs/SETUP.md).
-
-## Documentation
-
-| | |
+| Start here | What you can do |
 |---|---|
-| [docs/SETUP.md](docs/SETUP.md) | installing, updating a checkout, the knowledge-base submodule, what Git tracks |
-| [docs/NOTEBOOK_GUIDE.md](docs/NOTEBOOK_GUIDE.md) | using the notebooks: the form, stop points, QC dashboard, results preview, participant report |
-| [docs/PIPELINE.md](docs/PIPELINE.md) | what each stage computes, the tools and the reasons behind the defaults |
-| [docs/RUNNING_JOBS.md](docs/RUNNING_JOBS.md) | Slurm submission, caching and provenance, tests and validation |
-| [docs/QC_RUBRIC.md](docs/QC_RUBRIC.md) | the stage-aware rating scale and issue tags used in QC |
-| [docs/SPATIAL_EVIDENCE_PILOT.md](docs/SPATIAL_EVIDENCE_PILOT.md) | experimental atlas correspondence, direct lesion measurements and white-matter evidence use cases |
-| [docs/REPOSITORY_LAYOUT.md](docs/REPOSITORY_LAYOUT.md) | what is where, the module map, layout history |
-| [docs/CT_ROUTE.md](docs/CT_ROUTE.md), [docs/DOMAIN_SEVERITY_INPUT.md](docs/DOMAIN_SEVERITY_INPUT.md), [docs/SAMPLE_APPLICABILITY_FIELDS.md](docs/SAMPLE_APPLICABILITY_FIELDS.md) | design proposals not yet implemented |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | what changed |
+| [Explore the public demo](https://calmar.aphasia-kb.app/) | Open four saved examples with interactive images, QC figures and participant reports. |
+| [Run your first case](docs/SETUP.md) | Open the [guided notebook](calmar-guided.ipynb) in Neurodesktop and select a participant. |
+| [Inspect the workflow](lesion-interpretation-pipeline.ipynb) | Read the detailed notebook, including the parameters and outputs for each step. |
 
-## Repository layout
+## What the workflow produces
 
-```
-calmar-guided.ipynb                   form-based workflow
-lesion-interpretation-pipeline.ipynb  the detailed notebook (canonical implementation)
-lesion-segmentation-benchmark.ipynb   segmentation benchmark (a separate study, see below)
-calmar/                               Python package used by the notebooks
-src/                                  Slurm entry points (analysis_NN_*.sh) and their Python/R
-tests/                                pytest suite, no imaging jobs
-analyses/                             ASTRA scientific records, one folder per analysis
-docs/                                 documentation (index above)
-container/                            in-container LINDA wrapper
-stroke-aphasia-kb/                    git submodule: the aphasia knowledge base
-```
+- **Lesion maps and QC.** Segment chronic lesions on T1 MRI with LINDA or
+  SynthStroke, or acute lesions on DWI with a matching ADC map using OpenADS.
+  Review the masks and registrations in the QC dashboard.
+- **Lesion location and white matter.** Calculate overlap with six atlases.
+  Compare BCBToolkit and DeepDisco estimates of atlas tract coverage. If
+  directional diffusion MRI is available, optionally measure reconstructed
+  bundles from the participant's scan. For available AutoTrack reconstructions,
+  CALMaR reports lesion overlap, usable voxel coverage and FA/MD profiles for
+  up to six bundles: bilateral arcuate, frontal aslant and inferior fronto-occipital.
+- **Background imaging measurements and evidence.** Optionally estimate brain
+  and ventricle volumes on T1 and white-matter hyperintensity burden on suitable
+  FLAIR. Reports link imaging results to group-level findings from the
+  [Stroke Aphasia Knowledge Base](https://github.com/micmas/stroke-aphasia-kb)
+  and show the source and review status of each finding. The workflow also
+  supports optional Neurosynth decoding.
 
-`analyses/` holds one folder per analysis (`alignment-repair`,
-`brain-health-analysis`, `diffusion-tract-analysis`,
-`segmentation-benchmark`, `workflow-acceptance`, `workflow-validation`),
-each an ASTRA record of its inputs, decisions, outputs and findings,
-validated with `astra validate`. The segmentation benchmark is a
-separate study from the participant workflow: its notebook, the scripts
-`src/analysis_00`–`12` and `calmar/synthetic.py` are never called by the
-guided or detailed notebook. Runtime data (`data/`, `atlases/`,
-`reports/`, `qc_edits/`, `logs/`) is created on first use and never
-committed.
+## Run in Neurodesktop
 
-## The aphasia knowledge base
-
-The interpretation stage draws on
-[micmas/stroke-aphasia-kb](https://github.com/micmas/stroke-aphasia-kb),
-a curated, source-traceable literature base in which each finding links
-a brain region, predictor or therapy to an outcome with the verbatim
-passages that support it. CALMaR records a tested KB release as the git
-submodule `stroke-aphasia-kb/`, but the notebooks prefer a sibling
-working copy at `../stroke-aphasia-kb/` when one is present. Imaging, QC
-and atlas results can run independently of the KB. The participant report
-settings fetch the latest `origin/main` and fast-forward the selected
-checkout before loading its modules. If the network is unavailable,
-the settings continue with a “latest not verified” warning. A checkout
-that already contains current `main` may retain local commits or
-uncommitted drafts. A stale dirty or divergent checkout pauses report
-setup with instructions. The settings and each report record the KB root,
-full commit and, for uncommitted changes, a SHA-256 digest and changed paths.
-
-Selection order is `CALMAR_KB_ROOT`, the sibling working copy, then the
-CALMaR submodule. Set the environment variable before starting
-JupyterLab to force the submodule or another checkout:
+Clone into persistent storage from a Neurodesktop terminal.
 
 ```bash
-CALMAR_KB_ROOT="$PWD/stroke-aphasia-kb" jupyter lab
-CALMAR_KB_ROOT="$HOME/GITHUB/stroke-aphasia-kb" jupyter lab
+cd ~/neurodesktop-storage
+git clone --recurse-submodules https://github.com/micmas/calmar.git
+cd calmar
 ```
 
-Reports default to **All, including unreviewed drafts** during
-development and label each finding's review status. Set
-`CALMAR_KB_UPDATE=off` only for a deliberately pinned or offline run;
-the exact revision remains recorded in the report. The submodule pointer
-is also updated when CALMaR is released:
+Open `calmar-guided.ipynb` in JupyterLab and run its first code cell. For a
+first run, select one of the default OpenNeuro examples from `ds004884`.
+The workflow retrieves the selected inputs through DataLad and submits
+version-pinned imaging jobs to Slurm. The setup guide covers Python
+dependencies, local inputs and the FreeSurfer licence for optional QSIRecon.
+[Setup guide](docs/SETUP.md) · [Notebook guide](docs/NOTEBOOK_GUIDE.md)
 
-```bash
-git submodule update --init
-# .gitmodules declares main as the update --remote branch.
-git submodule update --remote stroke-aphasia-kb
-git add stroke-aphasia-kb
-git commit -m "KB: track <commit>"
-python stroke-aphasia-kb/scripts/kb_status.py
-```
+GitHub holds the runnable notebooks. Keep working outputs, QC ratings and
+locally generated reports in your Neurodesktop checkout. The public demo
+uses its own curated run with documented data and QC status.
 
-## Tests
+## Documentation and development
 
-```bash
-python -m pip install -r requirements.txt
-python -m pytest -q tests
-```
+| Guide | Contents |
+|---|---|
+| [Pipeline methods](docs/PIPELINE.md) | Inputs, outputs and method choices for each stage |
+| [QC rubric](docs/QC_RUBRIC.md) | Stage-by-stage criteria and issue tags |
+| [Slurm and validation](docs/RUNNING_JOBS.md) | Job logs, caching, provenance and validation |
+| [Repository layout](docs/REPOSITORY_LAYOUT.md) | Notebook, package, Slurm scripts and analysis records |
+| [Contributing](CONTRIBUTING.md) | Reporting an issue, running tests and sharing notebook changes |
+| [Changelog](docs/CHANGELOG.md) | Changes to the workflow |
 
-## Citation
+The detailed and guided notebooks share the implementation in
+`lesion-interpretation-pipeline.ipynb` and `calmar/`. The
+[segmentation benchmark](lesion-segmentation-benchmark.ipynb) is a separate study.
+Analysis specifications and validation records live under [`analyses/`](analyses/).
+For the KB checkout selection order and how to pin a specific revision, see the
+[KB section of the setup guide](docs/SETUP.md#the-knowledge-base).
 
-If you use CALMaR in your research, please cite it using
-[`CITATION.cff`](CITATION.cff):
+## Citation and licence
 
-> Michele Masson-Trottier (2025). CALMaR: Co-designed, Automated Lesion
-> Mapping and Reporting (v1.0.0). https://github.com/micmas/calmar
+Cite CALMaR using [`CITATION.cff`](CITATION.cff) and record the release or commit
+you ran. The detailed notebook lists the citations for the individual tools and
+datasets.
 
-The detailed notebook's **Citation and Resources** section lists the
-primary citations for each tool and the ARC and ISLES 2022 datasets.
-
-## License
-
-Project-owned CALMaR software, documentation and website material are
-non-commercial only — see [`LICENSE`](LICENSE) and [scope](LICENSING.md).
-Third-party components retain their terms; prior MIT releases retain their grants.
+The [current project licence](LICENSE) permits noncommercial use of
+project-owned software, documentation and website material. Third-party
+material and earlier releases retain their respective terms. [Licence scope](LICENSING.md)

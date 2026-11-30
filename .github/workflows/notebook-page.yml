@@ -59,6 +59,19 @@ jobs:
           python-version: "3.11"
       - name: Install the markdown renderer
         run: python -m pip install "markdown-it-py>=3.0"
+      - name: Verify the demo evidence snapshot
+        if: env.PUBLISH_DEMO == '1'
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          from calmar.kb_location import DEMO_KB
+
+          publication = json.loads(Path("demo/publication.json").read_text())
+          build = json.loads(Path("demo/build.json").read_text())
+          assert publication["knowledge_base"] == build["knowledge_base"] == DEMO_KB
+          PY
       - name: Build the page
         run: |
           if [ "$PUBLISH_DEMO" = "1" ]; then

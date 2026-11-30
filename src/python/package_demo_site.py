@@ -24,6 +24,8 @@ import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
+from calmar.kb_location import DEMO_KB
+
 
 EXPECTED = {"sub-M2001", "sub-M2004", "sub-strokecase0001", "sub-strokecase0002"}
 LINK = re.compile(r'''\b(href|src)\s*=\s*(["'])(.*?)\2''', re.I | re.S)
@@ -170,6 +172,8 @@ def package(project, completion, destination, *, preview=None, run_job=None, rea
         record = json.loads(completion.read_text())
         if record.get('state') != 'completed' or set(record.get('participants', [])) != EXPECTED:
             raise ValueError('Refusing to package an incomplete or unexpected cohort.')
+        if record.get('knowledge_base') != DEMO_KB:
+            raise ValueError('The completed run must use the configured demo KB snapshot.')
         if run_job and str(record.get('job_id')) != str(run_job):
             raise ValueError('Completion manifest belongs to another controller job.')
         provenance = Path(str(completion) + '.prov.json')
@@ -206,6 +210,13 @@ def package(project, completion, destination, *, preview=None, run_job=None, rea
     for cell in nb['cells']:
         if cell['cell_type'] == 'code':
             cell['outputs'] = assets.tree(cell.get('outputs', []))
+        if cell['cell_type'] == 'markdown':
+            # These source-notebook links point back to documents in the repo.
+            for path in ('calmar-guided.ipynb', 'docs/NOTEBOOK_GUIDE.md', 'docs/PIPELINE.md'):
+                cell['source'] = [
+                    line.replace(f']({path})', f'](https://github.com/micmas/calmar/blob/main/{path})')
+                    for line in cell['source']
+                ]
     if 'widgets' in nb.get('metadata', {}):
         nb['metadata']['widgets'] = assets.tree(nb['metadata']['widgets'])
     viewer_note = ('Explore the registered images in the [browser viewer](index.html#explore). '
@@ -261,6 +272,8 @@ def package(project, completion, destination, *, preview=None, run_job=None, rea
                     ['git', '-C', str(builder.parent.parent), 'status', '--porcelain'], text=True).strip()),
                 'assets': len(assets.mapping), 'local_links_disabled': len(assets.unavailable),
                 'page': info, 'reader': reader_info}
+    if not preview:
+        manifest['knowledge_base'] = record['knowledge_base']
     if notebook_first:
         manifest['remote_base'] = notebook_info['remote_base']
         manifest['architecture'] = 'notebook-first'
@@ -282,7 +295,8 @@ def package(project, completion, destination, *, preview=None, run_job=None, rea
         'architecture': 'notebook-first' if notebook_first else 'reader' if reader else 'notebook-export',
         'inline_viewers': info.get('inline_viewers', 0),
         'figure_count_basis': 'Inline image occurrences, including embedded HTML and saved report figures',
-        'controller_job': record.get('job_id'), 'human_qc': 'skipped'}, indent=2) + '\n')
+        'controller_job': record.get('job_id'), 'human_qc': 'skipped',
+        **({'knowledge_base': record['knowledge_base']} if not preview else {})}, indent=2) + '\n')
     manifest['files'] = {str(path.relative_to(staging)): hashlib.sha256(path.read_bytes()).hexdigest()
                          for path in sorted(staging.rglob('*')) if path.is_file()}
     (staging / 'publication.json').write_text(json.dumps(manifest, indent=2) + '\n')
